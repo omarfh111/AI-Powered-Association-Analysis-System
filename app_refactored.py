@@ -51,7 +51,7 @@ else:
 # =================================================
 
 app = FastAPI(
-    title="Charity Prediction API",
+    title="AI Powered Association Analysis API",
     description="Predict employee_class, income_other_sources, donation_range, gross_income, and income_donations using ML models"
 )
 

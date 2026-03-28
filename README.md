@@ -1,4 +1,4 @@
-# 🇫🇷 Tableau de Bord BI - République Française
+# 🇫🇷 AI Powered Association Analysis System
 
 > Dashboard Business Intelligence pour l'analyse des associations françaises avec intégration ML
 
@@ -62,8 +62,8 @@ Chaque prédiction est accompagnée d'une explication détaillée :
 
 1. **Cloner le repository**
 ```bash
-git clone <repository-url>
-cd "projet bi integ"
+git clone https://github.com/omarfh111/AI-Powered-Association-Analysis-System.git
+cd AI-Powered-Association-Analysis-System
 ```
 
 2. **Créer un environnement virtuel**
@@ -102,7 +102,7 @@ http://127.0.0.1:8000/
 ## 📁 Structure du Projet
 
 ```
-projet bi integ/
+AI-Powered-Association-Analysis-System/
 ├── BI/                          # Projet Django
 │   ├── BI/                      # Configuration Django
 │   │   ├── settings.py
@@ -117,9 +117,6 @@ projet bi integ/
 │   └── manage.py
 ├── models/                      # Modèles ML (.pkl)
 ├── app_refactored.py            # API FastAPI principale (Prod)
-├── updated_app.py               # API FastAPI (Dev/Legacy)
-├── supabase_schema.sql          # Schéma SQL pour le monitoring
-├── test_models.py               # Tests API
 ├── requirements.txt             # Dépendances Python
 ├── .gitignore
 └── README.md
@@ -129,7 +126,7 @@ projet bi integ/
 
 L'API ML est hébergée sur Hugging Face Spaces :
 
-**URL de base** : `https://shiverdeath-biproject.hf.space`
+**URL de base** : `https://your-api-url.hf.space`
 
 ### Endpoints
 
@@ -157,24 +154,12 @@ import requests
 
 # Test Classification
 response = requests.post(
-    "https://shiverdeath-biproject.hf.space/predict/randomforest",
+    "https://your-api-url.hf.space/predict/randomforest",
     json={
         "surplus_deficit": -137699000.0,
         "cash_at_hand": 331570000.0,
         "start_season": "winter",
         "end_season": "winter",
-        # ... autres champs
-    }
-)
-print(response.json())
-
-# Test Stacking
-response = requests.post(
-    "https://shiverdeath-biproject.hf.space/predict_stacking/stacking_volunteer",
-    json={
-        "surplus_deficit": -137699000.0,
-        "start_season": 3,  # Label encoded
-        "number_employees_class_reduced": 3,
         # ... autres champs
     }
 )
@@ -213,26 +198,14 @@ Accédez au dashboard intégré à `/ml-monitoring/` pour :
 ### API de Stats
 ```bash
 # Obtenir les statistiques
-curl https://shiverdeath-biproject.hf.space/stats
+curl https://your-api-url.hf.space/stats
 
 # Obtenir les logs récents
-curl https://shiverdeath-biproject.hf.space/logs?limit=10
+curl https://your-api-url.hf.space/logs?limit=10
 ```
 
 ### Stockage des Logs
-Les logs de monitoring sont stockés de manière persistante sur **Supabase** (PostgreSQL) pour assurer la durabilité et permettre des analyses historiques avancées.
-
-## 🔍 Assistant de Recommandation (IA)
-
-Un **Assistant Intelligent** 🤖 est intégré au tableau de bord pour aider les utilisateurs à trouver des associations pertinentes via la recherche sémantique.
-
-### Fonctionnalités
-- **Recherche en langage naturel** : "club de foot pour enfants", "aide aux devoirs", etc.
-- **Moteur Vectoriel** : Utilise **Pinecone** pour l'indexation et la recherche vectorielle.
-- **Embeddings** : Modèle `all-MiniLM-L6-v2` via **SentenceTransformers**.
-- **UI Interactive** : Chatbot flottant accessible sur toutes les pages avec métadonnées au survol.
-
-
+Les logs de monitoring sont stockés de manière persistante sur **Supabase** (PostgreSQL).
 
 ## 📄 License
 
