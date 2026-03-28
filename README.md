@@ -122,11 +122,15 @@ AI-Powered-Association-Analysis-System/
 └── README.md
 ```
 
-## 🔗 API ML (Hugging Face Spaces)
+## 🔗 API ML & Modèles (Hugging Face)
 
-L'API ML est hébergée sur Hugging Face Spaces :
+L'API ML est hébergée sur Hugging Face Spaces et les modèles (.pkl) y sont également stockés :
 
-**URL de base** : `https://your-api-url.hf.space`
+**URL de base de l'API** : `https://your-api-url.hf.space`
+**Lien des Modèles** : [Hugging Face Space](https://shiverdeath-biproject.hf.space/)
+
+> [!IMPORTANT]
+> Pour que l'application fonctionne localement, vous devez télécharger les fichiers `.pkl` depuis Hugging Face et les placer dans le dossier `models/` à la racine du projet. Le code charge automatiquement ces modèles au démarrage.
 
 ### Endpoints
 
