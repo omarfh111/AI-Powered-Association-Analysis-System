@@ -1,0 +1,475 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Accueil{% endblock %}
+{% block page_title %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ========== SPLASH SCREEN ========== */
+    .splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #000040 0%, #00002a 50%, #000020 100%);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .splash-screen::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-image:
+            linear-gradient(30deg, transparent 45%, rgba(0, 100, 200, 0.03) 50%, transparent 55%),
+            linear-gradient(-30deg, transparent 45%, rgba(0, 100, 200, 0.03) 50%, transparent 55%);
+        background-size: 60px 35px;
+        animation: gridPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes gridPulse {
+
+        0%,
+        100% {
+            opacity: 0.3;
+        }
+
+        50% {
+            opacity: 0.6;
+        }
+    }
+
+    .splash-screen::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 50, 0.7) 100%);
+        pointer-events: none;
+    }
+
+    .scan-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, rgba(0, 150, 255, 0.8), transparent);
+        animation: scanDown 2s linear infinite;
+        z-index: 1;
+    }
+
+    @keyframes scanDown {
+        0% {
+            top: 0;
+            opacity: 0;
+        }
+
+        10% {
+            opacity: 1;
+        }
+
+        90% {
+            opacity: 1;
+        }
+
+        100% {
+            top: 100%;
+            opacity: 0;
+        }
+    }
+
+    .splash-content {
+        position: relative;
+        z-index: 10;
+        text-align: center;
+    }
+
+    .splash-logo {
+        width: 180px;
+        height: auto;
+        margin-bottom: 2rem;
+        animation: logoReveal 1.5s ease-out, logoPulse 3s ease-in-out 1.5s infinite;
+        filter: drop-shadow(0 0 20px rgba(0, 100, 200, 0.5));
+    }
+
+    @keyframes logoReveal {
+        0% {
+            opacity: 0;
+            transform: scale(0.5) rotateY(90deg);
+            filter: blur(10px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: scale(1) rotateY(0deg);
+            filter: blur(0);
+        }
+    }
+
+    @keyframes logoPulse {
+
+        0%,
+        100% {
+            filter: drop-shadow(0 0 20px rgba(0, 100, 200, 0.5));
+        }
+
+        50% {
+            filter: drop-shadow(0 0 40px rgba(0, 150, 255, 0.8));
+        }
+    }
+
+    .splash-text {
+        color: rgba(200, 220, 255, 0.9);
+        font-size: 0.9rem;
+        letter-spacing: 8px;
+        text-transform: uppercase;
+        margin-bottom: 2rem;
+    }
+
+    .splash-title {
+        font-size: 1.6rem;
+        font-weight: 300;
+        color: white;
+        letter-spacing: 6px;
+        margin-bottom: 0.5rem;
+        opacity: 0;
+        animation: titleSlideIn 1s ease-out 0.8s forwards;
+    }
+
+    @keyframes titleSlideIn {
+        0% {
+            opacity: 0;
+            transform: translateY(20px);
+            letter-spacing: 20px;
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+            letter-spacing: 6px;
+        }
+    }
+
+    .splash-subtitle {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: white;
+        letter-spacing: 4px;
+        margin-bottom: 3rem;
+        opacity: 0;
+        animation: subtitleReveal 1s ease-out 1.2s forwards;
+        text-shadow: 0 0 30px rgba(0, 100, 200, 0.5);
+    }
+
+    @keyframes subtitleReveal {
+        0% {
+            opacity: 0;
+            transform: scale(0.9);
+            filter: blur(5px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: scale(1);
+            filter: blur(0);
+        }
+    }
+
+    .progress-container {
+        width: 300px;
+        margin-bottom: 1rem;
+    }
+
+    .progress-label {
+        display: flex;
+        justify-content: space-between;
+        color: rgba(200, 220, 255, 0.7);
+        font-size: 0.75rem;
+        letter-spacing: 2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .progress-bar-bg {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #e1000f, #ff3333, #e1000f);
+        background-size: 200% 100%;
+        border-radius: 2px;
+        width: 0%;
+        animation: progressFill 2.5s ease-out forwards, progressShimmer 1s linear infinite;
+    }
+
+    @keyframes progressFill {
+        0% {
+            width: 0%;
+        }
+
+        100% {
+            width: 100%;
+        }
+    }
+
+    @keyframes progressShimmer {
+        0% {
+            background-position: 200% 0;
+        }
+
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    .splash-screen.fade-out {
+        animation: splashExit 0.8s ease-in-out forwards;
+    }
+
+    @keyframes splashExit {
+        0% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+
+    /* ========== MAIN CONTENT ========== */
+    .home-container {
+        min-height: calc(100vh - 70px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        opacity: 0;
+        animation: contentFadeIn 1s ease-out 3s forwards;
+    }
+
+    @keyframes contentFadeIn {
+        0% {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        100% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .home-wrapper {
+        max-width: 900px;
+        width: 100%;
+    }
+
+    /* ========== BRANDING SECTION ========== */
+    .brand-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .brand-logo {
+        height: 100px;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        margin-bottom: 1rem;
+    }
+
+    .brand-motto {
+        color: rgba(255, 255, 255, 0.8);
+        font-style: italic;
+        font-size: 1.1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .brand-title {
+        color: white;
+        font-weight: 700;
+        font-size: 2rem;
+        letter-spacing: 3px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    /* ========== NAVIGATION CARDS ========== */
+    .nav-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+    }
+
+    .nav-card {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        text-decoration: none;
+        color: #161616;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 3px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .nav-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(90deg, #000091, #e1000f);
+    }
+
+    .nav-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 20px 50px rgba(0, 0, 145, 0.3);
+        border-color: #e1000f;
+    }
+
+    .nav-card-icon {
+        font-size: 4rem;
+        margin-bottom: 1.25rem;
+        display: block;
+    }
+
+    .nav-card-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: #000091;
+    }
+
+    .nav-card-desc {
+        font-size: 0.95rem;
+        color: #666;
+        line-height: 1.5;
+    }
+
+    .nav-card-badge {
+        display: inline-block;
+        margin-top: 1rem;
+        background: linear-gradient(135deg, #e1000f, #ff3333);
+        color: white;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .nav-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Splash Screen -->
+<div class="splash-screen" id="splash">
+    <div class="scan-line"></div>
+    <div class="splash-content">
+        <img src="https://upload.wikimedia.org/wikipedia/fr/thumb/3/38/Logo_de_la_R%C3%A9publique_fran%C3%A7aise_%281999%29.svg/1200px-Logo_de_la_R%C3%A9publique_fran%C3%A7aise_%281999%29.svg.png"
+            alt="République Française" class="splash-logo">
+        <div class="splash-text">INITIALISATION DU SYSTÈME</div>
+        <div class="splash-title">LIBERTÉ • ÉGALITÉ • FRATERNITÉ</div>
+        <div class="splash-subtitle">RÉPUBLIQUE FRANÇAISE</div>
+        <div class="progress-container">
+            <div class="progress-label">
+                <span>CHARGEMENT</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="home-container">
+    <div class="home-wrapper">
+        <!-- Branding -->
+        <div class="brand-header">
+            <img src="https://upload.wikimedia.org/wikipedia/fr/thumb/3/38/Logo_de_la_R%C3%A9publique_fran%C3%A7aise_%281999%29.svg/1200px-Logo_de_la_R%C3%A9publique_fran%C3%A7aise_%281999%29.svg.png"
+                alt="République Française" class="brand-logo">
+            <p class="brand-motto">Liberté • Égalité • Fraternité</p>
+            <h1 class="brand-title">PORTAIL ANALYTIQUE</h1>
+        </div>
+
+        <!-- Navigation Grid - 2 Cards -->
+        <div class="nav-grid">
+            <!-- Power BI Report Card -->
+            <a href="{% url 'dashboard:powerbi' %}" class="nav-card"
+                data-tippy-content="Visualisations Power BI interactives">
+                <span class="nav-card-icon">📊</span>
+                <div class="nav-card-title">Rapport Power BI</div>
+                <div class="nav-card-desc">
+                    Explorez les données des associations françaises avec des visualisations interactives, KPIs et
+                    analyses géographiques.
+                </div>
+                <span class="nav-card-badge">Visualisations Complètes</span>
+            </a>
+
+            <!-- ML Hub Card -->
+            <a href="{% url 'dashboard:ml_hub' %}" class="nav-card" data-tippy-content="Accédez aux modèles ML">
+                <span class="nav-card-icon">🧠</span>
+                <div class="nav-card-title">Centre ML</div>
+                <div class="nav-card-desc">
+                    Utilisez nos modèles de Machine Learning pour la classification, régression, XGBoost et ensembles
+                    stacking.
+                </div>
+                <span class="nav-card-badge">6 Modèles</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Progress animation
+        const percentEl = document.getElementById('progress-percent');
+        let progress = 0;
+        const duration = 2500;
+        const startTime = performance.now();
+
+        function updateProgress(currentTime) {
+            const elapsed = currentTime - startTime;
+            const p = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            progress = Math.floor(eased * 100);
+            percentEl.textContent = progress + '%';
+            if (p < 1) requestAnimationFrame(updateProgress);
+        }
+        requestAnimationFrame(updateProgress);
+
+        // Hide splash
+        setTimeout(() => {
+            const splash = document.getElementById('splash');
+            splash.classList.add('fade-out');
+            setTimeout(() => {
+                splash.style.display = 'none';
+                initTooltips();
+            }, 800);
+        }, 3000);
+    });
+</script>
+{% endblock %}

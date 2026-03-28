@@ -1,0 +1,105 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Rapport Power BI{% endblock %}
+{% block page_title %}Rapport Power BI{% endblock %}
+
+{% block content %}
+<style>
+    .powerbi-container {
+        width: 100%;
+        height: calc(100vh - 120px);
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        position: relative;
+    }
+
+    .powerbi-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        opacity: 0.2;
+        /* Dimmed background */
+        pointer-events: none;
+        /* Prevent interaction with background */
+        filter: blur(2px);
+    }
+
+    .fallback-content {
+        padding: 2.5rem;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        z-index: 10;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 90%;
+        max-width: 550px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .fallback-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .open-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        padding: 1rem 2.5rem;
+        background: linear-gradient(135deg, #000091, #1212ff);
+        color: white;
+        text-decoration: none;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 20px rgba(0, 0, 145, 0.3);
+    }
+
+    .open-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 25px rgba(0, 0, 145, 0.4);
+        color: white;
+    }
+</style>
+
+<div class="powerbi-container">
+    <!-- Overlay Content -->
+    <div class="fallback-content">
+        <span class="fallback-icon">📊</span>
+        <h2 style="color: #000091; font-weight: 700; margin-bottom: 1rem;">Rapport Power BI Sécurisé</h2>
+        <p style="color: #666; font-size: 1rem; line-height: 1.6;">
+            Pour garantir une expérience optimale et sécurisée, le rapport Power BI doit être ouvert dans une fenêtre
+            dédiée.
+        </p>
+        <a href="https://app.powerbi.com/reportEmbed?reportId=e6275c75-da4e-47bd-b6ec-8de586874342&ctid=604f1a96-cbe8-43f8-abbf-f8eaf5d85730&autoAuth=true&actionBarEnabled=false&filterPaneEnabled=false&navContentPaneEnabled=false"
+            target="_blank" class="open-btn" id="open-report-btn">
+            Ouvrir le rapport ↗
+        </a>
+    </div>
+
+    <!-- Background Preview -->
+    <iframe class="powerbi-iframe" title="Power BI Report"
+        src="https://app.powerbi.com/reportEmbed?reportId=e6275c75-da4e-47bd-b6ec-8de586874342&ctid=604f1a96-cbe8-43f8-abbf-f8eaf5d85730&autoAuth=true&actionBarEnabled=false&filterPaneEnabled=false&navContentPaneEnabled=false"
+        allowfullscreen>
+    </iframe>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Optional: Auto-click if you want to force popup (usually blocked)
+        // document.getElementById('open-report-btn').click();
+    });
+</script>
+{% endblock %}

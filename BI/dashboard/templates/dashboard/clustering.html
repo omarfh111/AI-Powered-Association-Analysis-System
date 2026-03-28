@@ -1,0 +1,552 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Clustering 2D{% endblock %}
+{% block page_title %}Visualisation des Clusters{% endblock %}
+
+{% block back_button %}
+<a href="{% url 'dashboard:ml_hub' %}" class="back-btn" data-tippy-content="Retour au Centre ML">←</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .clustering-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    .clustering-header {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .clustering-header-content h2 {
+        color: white;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .clustering-header-content p {
+        color: #94a3b8;
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .clustering-badge {
+        margin-left: auto;
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        gap: 1.5rem;
+    }
+
+    @media (max-width: 1024px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        height: fit-content;
+    }
+
+    .form-card-header {
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        padding: 1rem 1.25rem;
+        color: white;
+    }
+
+    .form-card-header h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .form-card-body {
+        padding: 1.25rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-bottom: 0.3rem;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 0.6rem 0.8rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        border-color: #8b5cf6;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+    }
+
+    .predict-btn {
+        width: 100%;
+        padding: 0.9rem;
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .predict-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(139, 92, 246, 0.3);
+    }
+
+    .predict-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .result-card {
+        margin-top: 1rem;
+        padding: 1rem;
+        border-radius: 10px;
+        display: none;
+    }
+
+    .result-card.show {
+        display: block;
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .result-card.cluster-0 {
+        background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+        border: 2px solid #10b981;
+    }
+
+    .result-card.cluster-1 {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border: 2px solid #f59e0b;
+    }
+
+    .result-label {
+        font-size: 0.75rem;
+        color: #64748b;
+        text-transform: uppercase;
+        margin-bottom: 0.25rem;
+    }
+
+    .result-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .plot-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .plot-header {
+        background: linear-gradient(135deg, #1e3a5f, #0f172a);
+        padding: 1rem 1.25rem;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .plot-header h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .plot-loading {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        opacity: 0.8;
+    }
+
+    .spinner-sm {
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    #plot-container {
+        width: 100%;
+        height: 550px;
+    }
+
+    .legend-bar {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        padding: 1rem;
+        background: #f8fafc;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #475569;
+    }
+
+    .legend-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+    }
+
+    .legend-dot.cluster-0 {
+        background: #10b981;
+    }
+
+    .legend-dot.cluster-1 {
+        background: #f59e0b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="clustering-container">
+    <div class="clustering-header">
+        <div class="clustering-header-content">
+            <h2>🎯 Clustering des Associations</h2>
+            <p>Visualisation 2D des clusters KMeans (PC1 × PC2)</p>
+        </div>
+        <div class="clustering-badge">KMeans (K=2)</div>
+    </div>
+
+    <div class="content-grid">
+        <div class="form-card">
+            <div class="form-card-header">
+                <h3>🔮 Prédire le Cluster</h3>
+            </div>
+            <div class="form-card-body">
+                <form id="cluster-form">
+                    <div class="form-group">
+                        <label>Latitude</label>
+                        <input type="number" name="latitude" step="any" value="48.8566" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude</label>
+                        <input type="number" name="longitude" step="any" value="2.3522" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Âge Association (années)</label>
+                        <input type="number" name="age_association" step="any" value="15" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Délai Déclaration (jours)</label>
+                        <input type="number" name="delay_declaration" step="any" value="30" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Code Commune</label>
+                        <input type="text" name="code_officiel_commune" value="75056" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Code Département</label>
+                        <input type="text" name="code_officiel_departement" value="75" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Code Région</label>
+                        <input type="text" name="code_officiel_region" value="11" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Famille d'Objet</label>
+                        <select name="obj1_family_c">
+                            <option value="sports">Sports</option>
+                            <option value="culture">Culture</option>
+                            <option value="social">Social</option>
+                            <option value="education">Éducation</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>A un 2ème Objet</label>
+                        <select name="has_obj2">
+                            <option value="0">Non</option>
+                            <option value="1">Oui</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Est Active</label>
+                        <select name="est_active">
+                            <option value="1">Oui</option>
+                            <option value="0">Non</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Type Dirigeant</label>
+                        <select name="dirigeant_type">
+                            <option value="personne_physique">Personne Physique</option>
+                            <option value="personne_morale">Personne Morale</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="predict-btn" id="predict-btn">
+                        🎯 Prédire le Cluster
+                    </button>
+                </form>
+
+                <div class="result-card" id="result-card">
+                    <div class="result-label">Cluster Prédit</div>
+                    <div class="result-value" id="result-value">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="plot-card">
+            <div class="plot-header">
+                <h3>📊 Visualisation 2D des Clusters</h3>
+                <div class="plot-loading" id="plot-loading">
+                    <div class="spinner-sm"></div>
+                    <span>Chargement...</span>
+                </div>
+            </div>
+            <div id="plot-container"></div>
+            <div class="legend-bar">
+                <div class="legend-item">
+                    <div class="legend-dot cluster-0"></div> Cluster A
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot cluster-1"></div> Cluster B
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- XAI Explanation Section -->
+    <div id="xai-section" style="display: none; margin-top: 1.5rem; animation: fadeIn 0.5s ease-out;">
+        <div
+            style="background: white; border-radius: 16px; padding: 2rem; border-left: 5px solid #8b5cf6; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="background: #f3e8ff; padding: 0.5rem; border-radius: 8px;">
+                    <span style="font-size: 1.5rem;">🧠</span>
+                </div>
+                <h3 style="margin: 0; color: #1e293b; font-size: 1.25rem;">Analyse IA du Cluster</h3>
+            </div>
+            <p id="xai-text" style="color: #475569; line-height: 1.7; font-size: 1.05rem; margin-bottom: 1.5rem;"></p>
+
+            <h4 style="font-size: 0.9rem; text-transform: uppercase; color: #94a3b8; margin-bottom: 0.75rem;">Facteurs
+                déterminants</h4>
+            <div id="xai-features" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <!-- Feature tags will be inserted here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script>
+    const API_URL = 'https://shiverdeath-biproject.hf.space';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initTooltips();
+        loadClusterData();
+    });
+
+    async function loadClusterData() {
+        const loadingEl = document.getElementById('plot-loading');
+
+        try {
+            const response = await fetch(API_URL + '/clustering/data?per_cluster=250');
+            if (!response.ok) throw new Error('Failed to fetch data');
+
+            const result = await response.json();
+            renderPlot(result.data);
+            loadingEl.style.display = 'none';
+        } catch (error) {
+            console.error('Error loading cluster data:', error);
+            loadingEl.innerHTML = '<span style="color:#ef4444;">⚠ Erreur de chargement</span>';
+        }
+    }
+
+    function renderPlot(data) {
+        const cluster0 = data.filter(d => d.cluster === 0);
+        const cluster1 = data.filter(d => d.cluster === 1);
+
+        const trace0 = {
+            x: cluster0.map(d => d.pc1),
+            y: cluster0.map(d => d.pc2),
+            mode: 'markers',
+            type: 'scatter',
+            name: 'Cluster A',
+            marker: {
+                size: 8,
+                color: '#10b981',
+                opacity: 0.7
+            },
+            text: cluster0.map(d => 'Âge: ' + (d.age ? d.age.toFixed(0) : 'N/A') + ' ans'),
+            hoverinfo: 'text'
+        };
+
+        const trace1 = {
+            x: cluster1.map(d => d.pc1),
+            y: cluster1.map(d => d.pc2),
+            mode: 'markers',
+            type: 'scatter',
+            name: 'Cluster B',
+            marker: {
+                size: 8,
+                color: '#f59e0b',
+                opacity: 0.7
+            },
+            text: cluster1.map(d => 'Âge: ' + (d.age ? d.age.toFixed(0) : 'N/A') + ' ans'),
+            hoverinfo: 'text'
+        };
+
+        const layout = {
+            xaxis: { title: 'PC1', gridcolor: '#e2e8f0', zeroline: false },
+            yaxis: { title: 'PC2', gridcolor: '#e2e8f0', zeroline: false },
+            margin: { l: 60, r: 30, t: 30, b: 50 },
+            showlegend: false,
+            paper_bgcolor: 'white',
+            plot_bgcolor: '#f8fafc'
+        };
+
+        const config = {
+            responsive: true,
+            displayModeBar: true
+        };
+
+        Plotly.newPlot('plot-container', [trace0, trace1], layout, config);
+    }
+
+    document.getElementById('cluster-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('predict-btn');
+        const resultCard = document.getElementById('result-card');
+        const xaiSection = document.getElementById('xai-section');
+
+        btn.disabled = true;
+        btn.textContent = 'Prédiction & Analyse...';
+        resultCard.classList.remove('show', 'cluster-0', 'cluster-1');
+        xaiSection.style.display = 'none';
+
+        const formData = new FormData(this);
+        const payload = {
+            latitude: parseFloat(formData.get('latitude')),
+            longitude: parseFloat(formData.get('longitude')),
+            age_association: parseFloat(formData.get('age_association')),
+            delay_declaration: parseFloat(formData.get('delay_declaration')),
+            code_officiel_commune: formData.get('code_officiel_commune'),
+            code_officiel_departement: formData.get('code_officiel_departement'),
+            code_officiel_region: formData.get('code_officiel_region'),
+            obj1_family_c: formData.get('obj1_family_c'),
+            has_obj2: parseInt(formData.get('has_obj2')),
+            est_active: parseInt(formData.get('est_active')),
+            dirigeant_type: formData.get('dirigeant_type')
+        };
+
+        try {
+            const response = await fetch(API_URL + '/clustering/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.detail || 'Prediction failed');
+            }
+
+            const result = await response.json();
+
+            // Show Cluster Result
+            document.getElementById('result-value').textContent = result.cluster_label;
+            resultCard.classList.add('show', 'cluster-' + result.predicted_cluster);
+
+            // Show XAI Explanation if available
+            if (result.explanation) {
+                document.getElementById('xai-text').textContent = result.explanation;
+
+                // Show top features tags
+                const featuresContainer = document.getElementById('xai-features');
+                featuresContainer.innerHTML = '';
+
+                if (result.top_features) {
+                    result.top_features.forEach(f => {
+                        const tag = document.createElement('div');
+                        tag.className = 'feature-tag';
+                        tag.style.cssText = 'background: #f1f5f9; color: #475569; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 500; border: 1px solid #e2e8f0;';
+                        tag.innerHTML = `${f.feature}`;
+                        featuresContainer.appendChild(tag);
+                    });
+                }
+
+                xaiSection.style.display = 'block';
+            }
+
+        } catch (error) {
+            alert('Erreur: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🎯 Prédire le Cluster';
+        }
+    });
+</script>
+{% endblock %}

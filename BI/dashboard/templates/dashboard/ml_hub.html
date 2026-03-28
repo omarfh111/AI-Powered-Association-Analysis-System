@@ -1,0 +1,435 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Machine Learning{% endblock %}
+{% block page_title %}Centre d'Analyse ML{% endblock %}
+
+{% block back_button %}
+<a href="{% url 'dashboard:home' %}" class="back-btn" data-tippy-content="Retour à l'accueil">←</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-navy: #1e293b;
+        --accent-blue: #3b82f6;
+        --accent-teal: #14b8a6;
+        --bg-slate: #f8fafc;
+        --text-main: #1e293b;
+        --text-sub: #64748b;
+        --card-white: #ffffff;
+    }
+
+    .ml-hub-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 3rem 1.5rem;
+    }
+
+    /* Hero Header */
+    .ml-hero {
+        text-align: center;
+        margin-bottom: 4rem;
+    }
+
+    .ml-hero h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: var(--primary-navy);
+        letter-spacing: -0.02em;
+        margin-bottom: 0.75rem;
+    }
+
+    .ml-hero p {
+        color: var(--text-sub);
+        font-size: 1.1rem;
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.6;
+    }
+
+    /* API Status */
+    .api-banner {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        margin-bottom: 2rem;
+        font-weight: 500;
+        font-size: 0.9rem;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .api-banner.checking {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .api-banner.online {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .api-banner.offline {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .api-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    .api-banner.checking .api-dot {
+        background: #d97706;
+    }
+
+    .api-banner.online .api-dot {
+        background: #059669;
+    }
+
+    .api-banner.offline .api-dot {
+        background: #dc2626;
+    }
+
+    /* Models Grid */
+    .models-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 2rem;
+    }
+
+    .model-card {
+        background: var(--card-white);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        text-decoration: none;
+        color: inherit;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .model-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        border-color: var(--accent-blue);
+    }
+
+    .model-card-header {
+        padding: 1.5rem;
+        background: linear-gradient(to right, #f8fafc, #ffffff);
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+    }
+
+    .model-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.25rem 0.75rem;
+        border-radius: 4px;
+        color: var(--text-sub);
+        background: #e2e8f0;
+    }
+
+    /* Color variations for badges */
+    .classification .model-badge {
+        color: #1e40af;
+        background: #dbeafe;
+    }
+
+    .regression .model-badge {
+        color: #065f46;
+        background: #d1fae5;
+    }
+
+    .binary .model-badge {
+        color: #6b21a8;
+        background: #f3e8ff;
+    }
+
+    .xgboost .model-badge {
+        color: #9a3412;
+        background: #ffedd5;
+    }
+
+    .donations .model-badge {
+        color: #be185d;
+        background: #fce7f3;
+    }
+
+    .stacking .model-badge {
+        color: #0e7490;
+        background: #cffafe;
+    }
+
+    .model-card-body {
+        padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .model-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 0.25rem;
+    }
+
+    .model-subtitle {
+        font-size: 0.9rem;
+        color: var(--text-sub);
+        margin-bottom: 1rem;
+        font-weight: 500;
+    }
+
+    .model-description {
+        font-size: 0.95rem;
+        color: #475569;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+        flex-grow: 1;
+    }
+
+    .model-features {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .feature-tag {
+        font-size: 0.75rem;
+        color: #475569;
+        background: #f1f5f9;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-weight: 500;
+        border: 1px solid #e2e8f0;
+    }
+
+    .model-cta {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--accent-blue);
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px dashed #e2e8f0;
+    }
+
+    .model-cta-arrow {
+        transition: transform 0.2s;
+    }
+
+    .model-card:hover .model-cta-arrow {
+        transform: translateX(4px);
+    }
+
+    @media (max-width: 768px) {
+        .ml-hero h1 {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-hub-container">
+    <!-- Hero Section -->
+    <div class="ml-hero">
+        <h1>Centre d'Analyse ML</h1>
+        <p>Exploitez la puissance du Machine Learning pour analyser vos données financières et obtenir des prédictions
+            précises.</p>
+    </div>
+
+    <!-- API Status & Monitoring -->
+    <div
+        style="display: flex; justify-content: center; gap: 1rem; align-items: center; margin-bottom: 3rem; flex-wrap: wrap;">
+
+
+        <a href="{% url 'dashboard:ml_monitoring' %}"
+            style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-teal); font-weight: 500; text-decoration: none; padding: 0.5rem 1rem; background: #f0fdfa; border-radius: 50px; border: 1px solid #ccfbf1; font-size: 0.9rem; transition: all 0.2s;"
+            onmouseover="this.style.background='#e6fffa'" onmouseout="this.style.background='#f0fdfa'">
+            <span>Dashboard Monitoring</span>
+            <span>→</span>
+        </a>
+    </div>
+
+    <!-- Models Grid -->
+    <div class="models-grid">
+        <!-- Classification Model -->
+        <a href="{% url 'dashboard:prediction' %}" class="model-card classification">
+            <div class="model-card-header">
+                <span class="model-title">Employee Class</span>
+                <span class="model-badge">Classification</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Prédiction d'effectifs</div>
+                <p class="model-description">
+                    Utilisez le modèle RandomForest pour prédire la tranche d'effectifs d'une organisation basée sur ses
+                    données financières.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">RandomForest</span>
+                    <span class="feature-tag">Multi-classe</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Regression Model -->
+        <a href="{% url 'dashboard:prediction_regression' %}" class="model-card regression">
+            <div class="model-card-header">
+                <span class="model-title">Income Prediction</span>
+                <span class="model-badge">Régression</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Autres sources de revenus</div>
+                <p class="model-description">
+                    Estimez les revenus complémentaires (Income: Other Sources) à partir des indicateurs financiers
+                    clés.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">RandomForest</span>
+                    <span class="feature-tag">Continu</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Binary Classification -->
+        <a href="{% url 'dashboard:prediction_binary' %}" class="model-card binary">
+            <div class="model-card-header">
+                <span class="model-title">Donation Range</span>
+                <span class="model-badge">Binaire</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Classification des dons</div>
+                <p class="model-description">
+                    Analysez et classifiez les organisations selon leur volume de dons (Haut/Bas) avec une haute
+                    précision.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">RandomForest</span>
+                    <span class="feature-tag">Classification</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+
+        <!-- XGBoost -->
+        <a href="{% url 'dashboard:prediction_xgboost' %}" class="model-card xgboost">
+            <div class="model-card-header">
+                <span class="model-title">Gross Income</span>
+                <span class="model-badge">XGBoost</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Revenu Brut</div>
+                <p class="model-description">
+                    Modèle de gradient boosting optimisé pour la prédiction précise du revenu brut total.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">XGBoost</span>
+                    <span class="feature-tag">Performance</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Donations -->
+        <a href="{% url 'dashboard:prediction_donations' %}" class="model-card donations">
+            <div class="model-card-header">
+                <span class="model-title">Income Donations</span>
+                <span class="model-badge">Donations</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Revenus de dons</div>
+                <p class="model-description">
+                    Prédiction spécialisée des revenus issus des dons utilisant des encodeurs avancés.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">XGBoost</span>
+                    <span class="feature-tag">OneHot</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+
+        <!-- Stacking -->
+        <a href="{% url 'dashboard:prediction_stacking' %}" class="model-card stacking">
+            <div class="model-card-header">
+                <span class="model-title">Volunteer Class</span>
+                <span class="model-badge">Stacking</span>
+            </div>
+            <div class="model-card-body">
+                <div class="model-subtitle">Classe de bénévoles</div>
+                <p class="model-description">
+                    Architecture d'ensemble combinant XGBoost, KNN et AdaBoost pour une robustesse maximale.
+                </p>
+                <div class="model-features">
+                    <span class="feature-tag">Ensemble</span>
+                    <span class="feature-tag">Meta-learner</span>
+                </div>
+                <div class="model-cta">
+                    <span>Configurer le modèle</span>
+                    <span class="model-cta-arrow">→</span>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_URL = 'https://shiverdeath-biproject.hf.space';
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initTooltips();
+        checkApiStatus();
+    });
+
+    async function checkApiStatus() {
+        const statusEl = document.getElementById('api-status');
+        try {
+            const response = await fetch(API_URL + '/', { mode: 'cors' });
+            if (response.ok) {
+                const data = await response.json();
+                statusEl.className = 'api-banner online';
+
+            } else throw new Error();
+        } catch (e) {
+            statusEl.className = 'api-banner offline';
+            statusEl.innerHTML = '<span class="api-dot"></span><span>API en cours de démarrage... Veuillez patienter</span>';
+        }
+    }
+</script>
+{% endblock %}

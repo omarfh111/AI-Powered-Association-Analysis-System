@@ -1,0 +1,754 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Stacking ML{% endblock %}
+{% block page_title %}Volunteer Classification{% endblock %}
+
+{% block back_button %}
+<a href="{% url 'dashboard:ml_hub' %}" class="back-btn" data-tippy-content="Retour au Centre ML">←</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ml-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    /* Header Section */
+    .ml-header {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .ml-header-content h2 {
+        color: white;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .ml-header-content p {
+        color: #94a3b8;
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .ml-header-badge {
+        margin-left: auto;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .model-switch {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .model-switch a {
+        flex: 1;
+        min-width: 80px;
+        padding: 0.5rem 0.4rem;
+        border-radius: 10px;
+        text-decoration: none;
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.7rem;
+        transition: all 0.3s;
+    }
+
+    .model-switch a.active {
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+        color: white;
+        box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
+    }
+
+    .model-switch a.inactive {
+        background: white;
+        color: #666;
+        border: 2px solid #e0e0e0;
+    }
+
+    .model-switch a.inactive:hover {
+        border-color: #06b6d4;
+        color: #06b6d4;
+        transform: translateY(-2px);
+    }
+
+
+
+    .form-card {
+        background: white;
+        border-radius: 16px;
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .form-card-header {
+        background: linear-gradient(90deg, #f8f9fa, #fff);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .form-card-icon {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+    }
+
+    .form-card-title {
+        font-weight: 600;
+        color: #161616;
+        font-size: 1rem;
+    }
+
+    .form-card-body {
+        padding: 1.5rem;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.75rem;
+        color: #666;
+        margin-bottom: 0.4rem;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 0.7rem 0.9rem;
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        transition: all 0.2s;
+        background: #fafbfc;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        border-color: #06b6d4;
+        background: white;
+        box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.08);
+        outline: none;
+    }
+
+    .submit-section {
+        text-align: center;
+        padding: 1rem 0;
+    }
+
+    .submit-btn {
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+        color: white;
+        border: none;
+        padding: 1rem 3rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(6, 182, 212, 0.4);
+    }
+
+    .submit-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .submit-btn .spinner {
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        display: none;
+    }
+
+    .submit-btn.loading .spinner {
+        display: block;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .error-alert {
+        background: linear-gradient(90deg, #f8d7da, #f5c6cb);
+        border-left: 4px solid #dc3545;
+        color: #721c24;
+        padding: 1rem 1.25rem;
+        border-radius: 10px;
+        margin-top: 1rem;
+        display: none;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .error-alert.show {
+        display: flex;
+    }
+
+    .result-card {
+        background: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        color: white;
+        text-align: center;
+        margin-top: 1.5rem;
+        display: none;
+        box-shadow: 0 12px 40px rgba(6, 182, 212, 0.4);
+    }
+
+    .result-card.show {
+        display: block;
+        animation: resultSlide 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes resultSlide {
+        from {
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    .result-label {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        opacity: 0.9;
+        margin-bottom: 0.5rem;
+    }
+
+    .result-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+    }
+
+    .result-confidence {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        margin-top: 0.5rem;
+    }
+
+    .result-probs {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+
+    .prob-chip {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+    }
+
+    /* XAI Explanation Section */
+    .xai-section {
+        background: white;
+        border-radius: 16px;
+        margin-top: 1.5rem;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        display: none;
+    }
+
+    .xai-section.show {
+        display: block;
+        animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .xai-header {
+        background: linear-gradient(135deg, #1e3a5f, #0f172a);
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .xai-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .xai-title {
+        color: white;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .xai-subtitle {
+        color: #94a3b8;
+        font-size: 0.8rem;
+    }
+
+    .xai-body {
+        padding: 1.5rem;
+    }
+
+    .xai-explanation {
+        background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+        border: 1px solid #86efac;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        position: relative;
+    }
+
+    .xai-explanation::before {
+        content: '💡';
+        position: absolute;
+        top: -10px;
+        left: 1rem;
+        background: white;
+        padding: 0 0.5rem;
+        font-size: 1.25rem;
+    }
+
+    .xai-explanation-text {
+        color: #166534;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        font-style: italic;
+    }
+
+    .xai-features-title {
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 1rem;
+    }
+
+    .xai-features-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .xai-feature-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .xai-feature-rank {
+        width: 28px;
+        height: 28px;
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+    }
+
+    .xai-feature-content {
+        flex: 1;
+    }
+
+    .xai-feature-name {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .xai-feature-bar-bg {
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .xai-feature-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #06b6d4, #67e8f9);
+        border-radius: 4px;
+        transition: width 0.5s ease-out;
+    }
+
+    .xai-feature-value {
+        text-align: right;
+        min-width: 70px;
+        font-family: monospace;
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    @media (max-width: 768px) {
+        .ml-header {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .ml-header-badge {
+            margin-left: 0;
+            margin-top: 1rem;
+        }
+
+        .model-switch {
+            flex-direction: column;
+        }
+
+        .result-value {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ml-container">
+    <div class="ml-header">
+        <div class="ml-header-content">
+            <h2>Volunteer Class Prediction</h2>
+            <p>Prédisez la classe de bénévoles</p>
+        </div>
+        <div class="ml-header-badge">Stacking</div>
+    </div>
+    <form id="prediction-form">
+        <div class="form-card">
+            <div class="form-card-header">
+                <div class="form-card-icon">💰</div>
+                <div class="form-card-title">Données Financières</div>
+            </div>
+            <div class="form-card-body">
+                <div class="form-grid">
+                    <div class="form-group"><label>Surplus / Déficit</label><input type="number" name="surplus_deficit"
+                            value="-137699000.0" step="any"></div>
+                    <div class="form-group"><label>Cash at Hand</label><input type="number" name="cash_at_hand"
+                            value="331570000.0" step="any"></div>
+                    <div class="form-group"><label>Gross Income (log)</label><input type="number" name="gross_income"
+                            value="23.917578" step="any"></div>
+                    <div class="form-group"><label>Gross Expenditure (log)</label><input type="number"
+                            name="gross_expenditure" value="23.923207" step="any"></div>
+                    <div class="form-group"><label>Other Assets (log)</label><input type="number" name="other_assets"
+                            value="22.73389" step="any"></div>
+                    <div class="form-group"><label>Total Assets (log)</label><input type="number" name="total_assets"
+                            value="22.777331" step="any"></div>
+                    <div class="form-group"><label>Net Assets (log)</label><input type="number"
+                            name="net_assets_liabilities" value="22.229597" step="any"></div>
+                    <div class="form-group"><label>Total Liabilities (log)</label><input type="number"
+                            name="total_liabilities" value="21.913968" step="any"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-card-header">
+                <div class="form-card-icon">📊</div>
+                <div class="form-card-title">Sources de Revenus (log)</div>
+            </div>
+            <div class="form-card-body">
+                <div class="form-grid">
+                    <div class="form-group"><label>Government</label><input type="number" name="income_government"
+                            value="23.879876" step="any"></div>
+                    <div class="form-group"><label>Other Public</label><input type="number"
+                            name="income_other_public_bodies" value="17.300344" step="any"></div>
+                    <div class="form-group"><label>Philanthropic</label><input type="number"
+                            name="income_philanthropic_orgs" value="15.320921" step="any"></div>
+                    <div class="form-group"><label>Donations</label><input type="number" name="income_donations"
+                            value="16.220201" step="any"></div>
+                    <div class="form-group"><label>Trading</label><input type="number" name="income_trading_commercial"
+                            value="19.731279" step="any"></div>
+                    <div class="form-group"><label>Other Sources</label><input type="number" name="income_other_sources"
+                            value="19.996591" step="any"></div>
+                    <div class="form-group"><label>Bequests</label><input type="number" name="income_bequests"
+                            value="0.0" step="any"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-card-header">
+                <div class="form-card-icon">🏷️</div>
+                <div class="form-card-title">Classification (Label Encoded: 0-3)</div>
+            </div>
+            <div class="form-card-body">
+                <div class="form-grid">
+                    <div class="form-group"><label>Start Season</label>
+                        <select name="start_season">
+                            <option value="0">0 - Autumn</option>
+                            <option value="1">1 - Spring</option>
+                            <option value="2">2 - Summer</option>
+                            <option value="3" selected>3 - Winter</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>End Season</label>
+                        <select name="end_season">
+                            <option value="0">0 - Autumn</option>
+                            <option value="1">1 - Spring</option>
+                            <option value="2">2 - Summer</option>
+                            <option value="3" selected>3 - Winter</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Employees Class</label>
+                        <select name="number_employees_class_reduced">
+                            <option value="0">0 - A_NONE</option>
+                            <option value="1">1 - B_SMALL</option>
+                            <option value="2">2 - C_MEDIUM</option>
+                            <option value="3" selected>3 - D_LARGE</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Income Schools</label><input type="number"
+                            name="gross_income_schools" value="0"></div>
+                    <div class="form-group"><label>Expenditure Schools</label><input type="number"
+                            name="gross_expenditure_schools" value="0"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <div class="form-card-header">
+                <div class="form-card-icon">📂</div>
+                <div class="form-card-title">Catégories</div>
+            </div>
+            <div class="form-card-body">
+                <div class="form-grid">
+                    <div class="form-group"><label>Arts</label><select name="arts_culture">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Charity</label><select name="charity_sector_support">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Community</label><select name="community_development">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Education</label><select name="education_youth">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Environment</label><select name="environment_animals">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Health</label><select name="health_welfare">
+                            <option value="0">Non</option>
+                            <option value="1" selected>Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>International</label><select name="international_aid">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Poverty</label><select name="poverty_housing">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                    <div class="form-group"><label>Religion</label><select name="religion">
+                            <option value="0" selected>Non</option>
+                            <option value="1">Oui</option>
+                        </select></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="submit-section">
+            <button type="submit" class="submit-btn" id="submit-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">🏆 Prédire Volunteer Class</span>
+            </button>
+        </div>
+    </form>
+
+    <div class="error-alert" id="error-message"><span>⚠️</span><span id="error-text"></span></div>
+
+    <div class="result-card" id="result-section">
+        <div class="result-label">Volunteer Class Prédit</div>
+        <div class="result-value" id="result-prediction">-</div>
+        <div class="result-confidence" id="result-confidence">Confiance: -</div>
+        <div class="result-probs" id="result-probs"></div>
+    </div>
+
+    <!-- XAI Explanation Section -->
+    <div class="xai-section" id="xai-section">
+        <div class="xai-header">
+            <div class="xai-icon">🧠</div>
+            <div>
+                <div class="xai-title">Explication IA</div>
+                <div class="xai-subtitle">Pourquoi cette prédiction ?</div>
+            </div>
+        </div>
+        <div class="xai-body">
+            <div class="xai-explanation" id="xai-explanation-box" style="display: none;">
+                <div class="xai-explanation-text" id="xai-explanation-text"></div>
+            </div>
+            <div class="xai-features-title">📊 Facteurs clés</div>
+            <div class="xai-features-grid" id="xai-features"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_URL = 'https://shiverdeath-biproject.hf.space';
+
+    document.addEventListener('DOMContentLoaded', function () { initTooltips(); });
+
+
+
+    document.getElementById('prediction-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submit-btn');
+        const errorEl = document.getElementById('error-message');
+        const resultEl = document.getElementById('result-section');
+
+        submitBtn.disabled = true; submitBtn.classList.add('loading');
+        submitBtn.querySelector('.btn-text').textContent = 'Prédiction...';
+        errorEl.classList.remove('show'); resultEl.classList.remove('show');
+
+        const formData = new FormData(this);
+        const payload = {
+            surplus_deficit: parseFloat(formData.get('surplus_deficit')),
+            cash_at_hand: parseFloat(formData.get('cash_at_hand')),
+            start_season: parseInt(formData.get('start_season')),
+            end_season: parseInt(formData.get('end_season')),
+            gross_income_schools: parseFloat(formData.get('gross_income_schools')),
+            gross_expenditure_schools: parseFloat(formData.get('gross_expenditure_schools')),
+            number_employees_class_reduced: parseInt(formData.get('number_employees_class_reduced')),
+            income_government: parseFloat(formData.get('income_government')),
+            income_other_public_bodies: parseFloat(formData.get('income_other_public_bodies')),
+            income_philanthropic_orgs: parseFloat(formData.get('income_philanthropic_orgs')),
+            income_donations: parseFloat(formData.get('income_donations')),
+            income_trading_commercial: parseFloat(formData.get('income_trading_commercial')),
+            income_other_sources: parseFloat(formData.get('income_other_sources')),
+            income_bequests: parseFloat(formData.get('income_bequests')),
+            gross_income: parseFloat(formData.get('gross_income')),
+            gross_expenditure: parseFloat(formData.get('gross_expenditure')),
+            other_assets: parseFloat(formData.get('other_assets')),
+            total_assets: parseFloat(formData.get('total_assets')),
+            net_assets_liabilities: parseFloat(formData.get('net_assets_liabilities')),
+            total_liabilities: parseFloat(formData.get('total_liabilities')),
+            arts_culture: parseInt(formData.get('arts_culture')),
+            charity_sector_support: parseInt(formData.get('charity_sector_support')),
+            community_development: parseInt(formData.get('community_development')),
+            education_youth: parseInt(formData.get('education_youth')),
+            environment_animals: parseInt(formData.get('environment_animals')),
+            health_welfare: parseInt(formData.get('health_welfare')),
+            international_aid: parseInt(formData.get('international_aid')),
+            poverty_housing: parseInt(formData.get('poverty_housing')),
+            religion: parseInt(formData.get('religion'))
+        };
+
+        try {
+            const response = await fetch(API_URL + '/predict_stacking/stacking_volunteer', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload), mode: 'cors'
+            });
+            if (!response.ok) { const err = await response.json(); throw new Error(err.detail || 'Erreur'); }
+            const result = await response.json();
+
+            document.getElementById('result-prediction').textContent = result.predicted_class;
+            document.getElementById('result-confidence').textContent = `Confiance: ${(result.prediction_confidence * 100).toFixed(1)}%`;
+
+            const probsDiv = document.getElementById('result-probs');
+            probsDiv.innerHTML = '';
+            if (result.all_probabilities) {
+                for (const [cls, prob] of Object.entries(result.all_probabilities)) {
+                    probsDiv.innerHTML += `<span class="prob-chip">${cls}: ${(prob * 100).toFixed(1)}%</span>`;
+                }
+            }
+
+            resultEl.classList.add('show');
+            // XAI display
+            const xaiSection = document.getElementById('xai-section');
+            const xaiExplanationBox = document.getElementById('xai-explanation-box');
+            const xaiExplanationText = document.getElementById('xai-explanation-text');
+            const xaiFeatures = document.getElementById('xai-features');
+            xaiSection.classList.add('show');
+            if (result.explanation) { xaiExplanationBox.style.display = 'block'; xaiExplanationText.textContent = result.explanation; } else { xaiExplanationBox.style.display = 'none'; }
+            xaiFeatures.innerHTML = '';
+            if (result.top_features && result.top_features.length > 0) {
+                const maxImportance = Math.max(...result.top_features.map(f => f.importance));
+                result.top_features.forEach((feature, idx) => {
+                    const barWidth = (feature.importance / maxImportance * 100).toFixed(0);
+                    const displayValue = typeof feature.value === 'number' ? feature.value.toFixed(2) : feature.value;
+                    xaiFeatures.innerHTML += `<div class="xai-feature-item"><div class="xai-feature-rank">${idx + 1}</div><div class="xai-feature-content"><div class="xai-feature-name">${feature.feature}</div><div class="xai-feature-bar-bg"><div class="xai-feature-bar" style="width: ${barWidth}%"></div></div></div><div class="xai-feature-value">${displayValue}</div></div>`;
+                });
+            }
+            resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+            document.getElementById('error-text').textContent = error.message;
+            errorEl.classList.add('show');
+        } finally {
+            submitBtn.disabled = false; submitBtn.classList.remove('loading');
+            submitBtn.querySelector('.btn-text').textContent = '🏆 Prédire Volunteer Class';
+        }
+    });
+</script>
+{% endblock %}

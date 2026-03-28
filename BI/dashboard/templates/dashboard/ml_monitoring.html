@@ -1,0 +1,919 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}ML Monitoring{% endblock %}
+{% block page_title %}ML Monitoring Dashboard{% endblock %}
+
+{% block back_button %}
+<a href="{% url 'dashboard:ml_hub' %}" class="back-btn" data-tippy-content="Retour au Centre ML">←</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .monitoring-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem;
+    }
+
+    /* Header with status */
+    .monitoring-header {
+        background: linear-gradient(135deg, #1e293b, #0f172a);
+        border-radius: 16px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .monitoring-header-icon {
+        width: 64px;
+        height: 64px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+    }
+
+    .monitoring-header-content h2 {
+        color: white;
+        font-size: 1.4rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+    }
+
+    .monitoring-header-content p {
+        color: #94a3b8;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    /* Connection Status */
+    .connection-status {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .connection-status.connected {
+        background: rgba(16, 185, 129, 0.2);
+        color: #10b981;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .connection-status.disconnected {
+        background: rgba(239, 68, 68, 0.2);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .connection-status.checking {
+        background: rgba(245, 158, 11, 0.2);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        50% {
+            opacity: 0.5;
+            transform: scale(0.8);
+        }
+    }
+
+    /* Time Filter */
+    .time-filter {
+        display: flex;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 4px;
+    }
+
+    .time-filter button {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .time-filter button:hover {
+        color: white;
+    }
+
+    .time-filter button.active {
+        background: #10b981;
+        color: white;
+    }
+
+    /* Refresh Button */
+    .refresh-btn {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        transition: all 0.2s;
+    }
+
+    .refresh-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .refresh-btn.loading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+
+    .refresh-btn .spinner {
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* Stats Grid - 5 cards */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.25rem;
+        text-align: center;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        border: 1px solid #eee;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+
+    .stat-card.primary::before {
+        background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    .stat-card.info::before {
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
+
+    .stat-card.warning::before {
+        background: linear-gradient(90deg, #f59e0b, #d97706);
+    }
+
+    .stat-card.error::before {
+        background: linear-gradient(90deg, #ef4444, #dc2626);
+    }
+
+    .stat-card.success::before {
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+
+    .stat-value {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #161616;
+        line-height: 1.2;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 0.25rem;
+    }
+
+    .stat-trend {
+        font-size: 0.7rem;
+        margin-top: 0.5rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        display: inline-block;
+    }
+
+    .stat-trend.up {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .stat-trend.down {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    /* Charts Row */
+    .charts-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .section-header {
+        background: linear-gradient(90deg, #f8f9fa, #fff);
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .section-header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-icon {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+    }
+
+    .section-icon.blue {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .section-icon.purple {
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    }
+
+    .section-icon.orange {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: #161616;
+        font-size: 1rem;
+    }
+
+    .section-body {
+        padding: 1.5rem;
+    }
+
+    /* Chart Container */
+    .chart-container {
+        position: relative;
+        height: 280px;
+    }
+
+    /* Model Stats Grid */
+    .model-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+    }
+
+    .model-stat-item {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        transition: all 0.2s;
+    }
+
+    .model-stat-item:hover {
+        background: #f1f5f9;
+        transform: translateY(-2px);
+    }
+
+    .model-name {
+        font-weight: 600;
+        color: #161616;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .model-type-badge {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #e0e7ff;
+        color: #4338ca;
+        font-weight: 500;
+    }
+
+    .model-metrics {
+        display: flex;
+        gap: 0.75rem;
+        font-size: 0.75rem;
+        color: #666;
+    }
+
+    .model-metrics span {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .model-bar {
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .model-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #10b981, #059669);
+        border-radius: 3px;
+        transition: width 0.5s;
+    }
+
+    /* Logs Table */
+    .logs-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+
+    .logs-table th {
+        text-align: left;
+        padding: 0.75rem 1rem;
+        background: #f8f9fa;
+        color: #666;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.5px;
+    }
+
+    .logs-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .logs-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .logs-table tbody tr:hover {
+        background: #f8f9fa;
+    }
+
+    .log-status {
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .log-status.success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .log-status.error {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .log-model {
+        font-weight: 600;
+        color: #161616;
+    }
+
+    .log-latency {
+        font-family: 'JetBrains Mono', monospace;
+        color: #666;
+        font-size: 0.8rem;
+    }
+
+    .log-time {
+        color: #999;
+        font-size: 0.8rem;
+    }
+
+    .log-result {
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #666;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: #666;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 0.75rem;
+        opacity: 0.5;
+    }
+
+    .empty-state p {
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    /* Last Updated */
+    .last-updated {
+        text-align: center;
+        padding: 0.75rem;
+        color: #999;
+        font-size: 0.8rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .charts-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .monitoring-header {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .header-left,
+        .header-right {
+            flex-direction: column;
+        }
+
+        .model-stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="monitoring-container">
+    <!-- Header with Status -->
+    <div class="monitoring-header">
+        <div class="header-left">
+            <div class="monitoring-header-icon">📊</div>
+            <div class="monitoring-header-content">
+                <h2>ML Monitoring Dashboard</h2>
+                <p>Statistiques en temps réel des prédictions ML</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="connection-status checking" id="connection-status">
+                <span class="status-dot"></span>
+                <span>Connexion...</span>
+            </div>
+            <div class="time-filter">
+                <button class="active" data-range="24h" onclick="setTimeRange('24h')">24h</button>
+                <button data-range="7d" onclick="setTimeRange('7d')">7 jours</button>
+                <button data-range="all" onclick="setTimeRange('all')">Tout</button>
+            </div>
+            <button class="refresh-btn" onclick="refreshData()" id="refresh-btn">
+                <span id="refresh-icon">🔄</span> Actualiser
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards - 5 cards -->
+    <div class="stats-grid">
+        <div class="stat-card primary">
+            <div class="stat-value" id="total-predictions">-</div>
+            <div class="stat-label">Prédictions Totales</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-value" id="success-rate">-</div>
+            <div class="stat-label">Taux de Succès</div>
+        </div>
+        <div class="stat-card info">
+            <div class="stat-value" id="models-loaded">-</div>
+            <div class="stat-label">Modèles Actifs</div>
+        </div>
+        <div class="stat-card warning">
+            <div class="stat-value" id="avg-latency">-</div>
+            <div class="stat-label">Latence Moy.</div>
+        </div>
+        <div class="stat-card error">
+            <div class="stat-value" id="total-errors">-</div>
+            <div class="stat-label">Erreurs</div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-row">
+        <!-- Time Series Chart -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <div class="section-icon blue">📈</div>
+                    <div class="section-title">Prédictions dans le temps</div>
+                </div>
+            </div>
+            <div class="section-body">
+                <div class="chart-container">
+                    <canvas id="predictions-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Distribution -->
+        <div class="section-card">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <div class="section-icon purple">🎯</div>
+                    <div class="section-title">Distribution par Modèle</div>
+                </div>
+            </div>
+            <div class="section-body">
+                <div class="chart-container">
+                    <canvas id="model-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Stats -->
+    <div class="section-card" style="margin-bottom: 1.5rem;">
+        <div class="section-header">
+            <div class="section-header-left">
+                <div class="section-icon">🤖</div>
+                <div class="section-title">Statistiques par Modèle</div>
+            </div>
+        </div>
+        <div class="section-body">
+            <div class="model-stats-grid" id="model-stats">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📈</div>
+                    <p>Chargement des statistiques...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="section-card">
+        <div class="section-header">
+            <div class="section-header-left">
+                <div class="section-icon orange">📋</div>
+                <div class="section-title">Logs Récents</div>
+            </div>
+            <span style="font-size: 0.8rem; color: #999;" id="logs-count">-</span>
+        </div>
+        <div class="section-body" style="padding: 0;">
+            <table class="logs-table" id="logs-table">
+                <thead>
+                    <tr>
+                        <th>Heure</th>
+                        <th>Modèle</th>
+                        <th>Type</th>
+                        <th>Latence</th>
+                        <th>Status</th>
+                        <th>Résultat</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-body">
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <div class="empty-state-icon">📝</div>
+                            <p>Aucune prédiction enregistrée</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="last-updated" id="last-updated">
+            Dernière mise à jour: -
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const API_URL = 'https://shiverdeath-biproject.hf.space';
+    let predictionsChart = null;
+    let modelChart = null;
+    let currentTimeRange = '24h';
+    let autoRefreshInterval = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initTooltips();
+        initCharts();
+        refreshData();
+        // Auto-refresh every 30 seconds
+        autoRefreshInterval = setInterval(refreshData, 30000);
+    });
+
+    function initCharts() {
+        // Predictions over time chart
+        const ctx1 = document.getElementById('predictions-chart').getContext('2d');
+        predictionsChart = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Prédictions',
+                    data: [],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#10b981'
+                }, {
+                    label: 'Erreurs',
+                    data: [],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#ef4444'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { usePointStyle: true, padding: 20 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+
+        // Model distribution chart
+        const ctx2 = document.getElementById('model-chart').getContext('2d');
+        modelChart = new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { usePointStyle: true, padding: 12, font: { size: 11 } }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+
+    function setTimeRange(range) {
+        currentTimeRange = range;
+        document.querySelectorAll('.time-filter button').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.range === range);
+        });
+        refreshData();
+    }
+
+    async function refreshData() {
+        const btn = document.getElementById('refresh-btn');
+        const icon = document.getElementById('refresh-icon');
+        const status = document.getElementById('connection-status');
+
+        btn.classList.add('loading');
+        icon.classList.add('spinner');
+        icon.textContent = '⏳';
+        status.className = 'connection-status checking';
+        status.innerHTML = '<span class="status-dot"></span><span>Connexion...</span>';
+
+        try {
+            await Promise.all([loadStats(), loadLogs()]);
+
+            status.className = 'connection-status connected';
+            status.innerHTML = '<span class="status-dot"></span><span>✓ Connecté (DB)</span>';
+
+            document.getElementById('last-updated').textContent =
+                `Dernière mise à jour: ${new Date().toLocaleTimeString('fr-FR')}`;
+        } catch (e) {
+            console.error(e);
+            status.className = 'connection-status disconnected';
+            status.innerHTML = '<span class="status-dot"></span><span>Hors ligne</span>';
+        } finally {
+            btn.classList.remove('loading');
+            icon.classList.remove('spinner');
+            icon.textContent = '🔄';
+        }
+    }
+
+    async function loadStats() {
+        const response = await fetch(API_URL + '/stats', { mode: 'cors' });
+        if (!response.ok) throw new Error('Stats failed');
+        const data = await response.json();
+
+        const total = data.total_predictions || 0;
+        const errors = data.total_errors || 0;
+        const successRate = total > 0 ? ((total - errors) / total * 100).toFixed(1) : 100;
+
+        document.getElementById('total-predictions').textContent = total.toLocaleString();
+        document.getElementById('success-rate').textContent = successRate + '%';
+        document.getElementById('models-loaded').textContent = data.models_loaded || 0;
+        document.getElementById('avg-latency').textContent = (data.avg_latency_ms?.toFixed(0) || '0') + 'ms';
+        document.getElementById('total-errors').textContent = errors;
+
+        // Update model stats grid
+        const modelStatsDiv = document.getElementById('model-stats');
+        if (data.by_model && data.by_model.length > 0) {
+            const maxPredictions = Math.max(...data.by_model.map(m => m.predictions));
+            modelStatsDiv.innerHTML = data.by_model.map(m => {
+                const typeShort = m.model.includes('xgboost') ? 'XGB' :
+                    m.model.includes('stacking') ? 'ENS' :
+                        m.model.includes('regression') ? 'REG' : 'CLF';
+                return `
+                <div class="model-stat-item">
+                    <div class="model-name">
+                        ${m.model}
+                        <span class="model-type-badge">${typeShort}</span>
+                    </div>
+                    <div class="model-metrics">
+                        <span>📊 ${m.predictions}</span>
+                        <span>⏱️ ${m.avg_latency_ms.toFixed(0)}ms</span>
+                        ${m.errors > 0 ? `<span style="color:#ef4444">❌ ${m.errors}</span>` : '<span style="color:#10b981">✓ 0 err</span>'}
+                    </div>
+                    <div class="model-bar">
+                        <div class="model-bar-fill" style="width: ${(m.predictions / maxPredictions * 100)}%"></div>
+                    </div>
+                </div>
+            `}).join('');
+
+            // Update model chart
+            modelChart.data.labels = data.by_model.map(m => m.model);
+            modelChart.data.datasets[0].data = data.by_model.map(m => m.predictions);
+            modelChart.update();
+        } else {
+            modelStatsDiv.innerHTML = `
+                <div class="empty-state" style="grid-column: 1 / -1;">
+                    <div class="empty-state-icon">📈</div>
+                    <p>Pas encore de prédictions. Testez un modèle!</p>
+                </div>
+            `;
+        }
+    }
+
+    async function loadLogs() {
+        const response = await fetch(API_URL + '/logs?limit=15', { mode: 'cors' });
+        if (!response.ok) throw new Error('Logs failed');
+        const data = await response.json();
+
+        document.getElementById('logs-count').textContent = `${data.total_in_memory || 0} total`;
+
+        const tbody = document.getElementById('logs-body');
+        if (data.logs && data.logs.length > 0) {
+            tbody.innerHTML = data.logs.map(log => {
+                const time = new Date(log.timestamp).toLocaleTimeString('fr-FR');
+                const date = new Date(log.timestamp).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+                return `
+                <tr>
+                    <td class="log-time">${date} ${time}</td>
+                    <td class="log-model">${log.model_name}</td>
+                    <td><span class="model-type-badge">${log.model_type}</span></td>
+                    <td class="log-latency">${log.latency_ms.toFixed(0)}ms</td>
+                    <td><span class="log-status ${log.status}">${log.status}</span></td>
+                    <td class="log-result" title="${log.result || '-'}">${log.result ? log.result.substring(0, 20) : '-'}</td>
+                </tr>
+            `}).join('');
+
+            // Update time series chart with hourly aggregation
+            updateTimeSeriesChart(data.logs);
+        } else {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <p>Aucune prédiction enregistrée. Testez un modèle!</p>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    function updateTimeSeriesChart(logs) {
+        // Group logs by hour
+        const hourlyData = {};
+        const hourlyErrors = {};
+
+        logs.forEach(log => {
+            const date = new Date(log.timestamp);
+            const hourKey = `${date.getHours()}:00`;
+
+            hourlyData[hourKey] = (hourlyData[hourKey] || 0) + 1;
+            if (log.status === 'error') {
+                hourlyErrors[hourKey] = (hourlyErrors[hourKey] || 0) + 1;
+            }
+        });
+
+        const labels = Object.keys(hourlyData).sort();
+        const values = labels.map(l => hourlyData[l]);
+        const errors = labels.map(l => hourlyErrors[l] || 0);
+
+        predictionsChart.data.labels = labels;
+        predictionsChart.data.datasets[0].data = values;
+        predictionsChart.data.datasets[1].data = errors;
+        predictionsChart.update();
+    }
+</script>
+{% endblock %}
